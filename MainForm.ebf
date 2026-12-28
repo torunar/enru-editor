@@ -1,0 +1,167 @@
+VERSION 5.00
+Object = "{BE67ABF5-0137-11D2-9B8A-00C04FAD5AEC}#1.0#0"; "mscecommandbar.dll"
+Object = "{E491F001-98EC-11D1-9B3D-00C04FAD5AEC}#1.0#0"; "msceimagelist.dll"
+Object = "{A32A88B3-817C-11D1-A762-00AA0044064C}#1.0#0"; "mscecomdlg.dll"
+Begin VB.Form MainForm 
+   BorderStyle     =   0  'None
+   Caption         =   "Editor"
+   ClientHeight    =   5490
+   ClientLeft      =   0
+   ClientTop       =   -105
+   ClientWidth     =   8880
+   ScaleHeight     =   5490
+   ScaleWidth      =   8880
+   ShowInTaskbar   =   0   'False
+   WindowState     =   2  'Maximized
+   Begin CEComDlgCtl.CommonDialog FileDialog 
+      Left            =   600
+      Top             =   4920
+      _cx             =   847
+      _cy             =   847
+      CancelError     =   0   'False
+      Color           =   0
+      DefaultExt      =   "txt"
+      DialogTitle     =   ""
+      FileName        =   ""
+      Filter          =   "Text (*.txt)|*.txt"
+      FilterIndex     =   0
+      Flags           =   0
+      HelpCommand     =   0
+      HelpContext     =   ""
+      HelpFile        =   ""
+      InitDir         =   ""
+      MaxFileSize     =   256
+      FontBold        =   0   'False
+      FontItalic      =   0   'False
+      FontName        =   ""
+      FontSize        =   10
+      FontUnderline   =   0   'False
+      Max             =   0
+      Min             =   0
+      FontStrikethru  =   0   'False
+   End
+   Begin CEImageListCtl.ImageList CmdBarImages 
+      Left            =   0
+      Top             =   4920
+      _cx             =   990
+      _cy             =   990
+      ImageWidth      =   16
+      ImageHeight     =   16
+   End
+   Begin CommandbarLib.CommandBar CmdBar 
+      Height          =   345
+      Left            =   0
+      TabIndex        =   1
+      Top             =   0
+      Width           =   4695
+      _cx             =   8281
+      _cy             =   600
+      Enabled         =   -1  'True
+      OKButton        =   0   'False
+      HelpButton      =   0   'False
+      CloseButton     =   -1  'True
+   End
+   Begin VBCE.TextBox TextInput 
+      Height          =   1095
+      Left            =   0
+      TabIndex        =   0
+      Top             =   360
+      Width           =   4695
+      _cx             =   8281
+      _cy             =   1931
+      Appearance      =   1
+      BackColor       =   -2147483643
+      BorderStyle     =   0
+      Enabled         =   -1  'True
+      BeginProperty Font {0BE35203-8F91-11CE-9DE3-00AA004BB851} 
+         Name            =   "Tahoma"
+         Size            =   8.25
+         Charset         =   204
+         Weight          =   400
+         Underline       =   0   'False
+         Italic          =   0   'False
+         Strikethrough   =   0   'False
+      EndProperty
+      ForeColor       =   -2147483640
+      Text            =   ""
+      Alignment       =   0
+      HideSelection   =   -1  'True
+      Locked          =   0   'False
+      MaxLength       =   0
+      MultiLine       =   -1  'True
+      PasswordChar    =   ""
+      ScrollBars      =   2
+   End
+End
+Attribute VB_Name = "MainForm"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Option Explicit
+
+Const LangRu = 0
+Const LangEn = 1
+
+Dim currentLang As Integer
+
+Private Sub CmdBar_ButtonClick(ByVal Button As CommandbarLib.CommandBarButton)
+    Select Case currentLang
+        Case LangRu
+            currentLang = LangEn
+        Case LangEn
+            currentLang = LangRu
+    End Select
+    Button.Image = currentLang
+End Sub
+
+Private Sub CmdBar_MenuClick(ByVal Item As CommandbarLib.Item)
+    Select Case Item.Key
+        Case "new"
+            FileDialog.FileName = ""
+            TextInput.Text = ""
+        Case "open"
+            FileDialog.ShowOpen
+            If Not FileDialog.FileName = "" Then
+                TextInput.Text = ReadFile(FileDialog.FileName)
+            End If
+        Case "save", "saveAs"
+            If FileDialog.FileName = "" Or Item.Key = "saveAs" Then
+                FileDialog.ShowSave
+            End If
+            If Not FileDialog.FileName = "" Then
+                WriteFile FileDialog.FileName, TextInput.Text
+            End If
+        Case "exit"
+            App.End
+    End Select
+End Sub
+
+Private Sub Form_Load()
+    currentLang = LangRu
+
+    Dim menuMain As CommandbarLib.CommandBarMenuBar
+    Set menuMain = CmdBar.Controls.Add(cbrMenuBar, "main")
+    
+    Dim menuFile As CommandbarLib.Item
+    Set menuFile = menuMain.Items.Add(1, "File", "&File")
+    menuFile.SubItems.Add , "new", "&New"
+    menuFile.SubItems.Add , "open", "&Open"
+    menuFile.SubItems.Add , "save", "&Save"
+    menuFile.SubItems.Add , "saveAs", "Save as..."
+    menuFile.SubItems.Add , "exit", "E&xit"
+    
+    CmdBarImages.Add App.Path & "\toolbar.bmp"
+    CmdBar.ImageList = CmdBarImages.hImageList
+    
+    Dim btnLang As CommandbarLib.CommandBarButton
+    Set btnLang = CmdBar.Controls.Add(cbrButton, "lang")
+    btnLang.Image = currentLang
+End Sub
+
+Private Sub Form_Resize()
+    If Me.ScaleWidth > 0 Then
+        CmdBar.Move 0, 0, Me.ScaleWidth
+        TextInput.Move 0, CmdBar.Height, Me.ScaleWidth, (Me.ScaleHeight - CmdBar.Height)
+    End If
+End Sub
