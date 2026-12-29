@@ -13,6 +13,7 @@ RelatedDoc=toolbar.bmp
 Object={25C953A7-5464-11D1-A714-00AA0044064C}#1.0#0; MSCEFILE.DLL
 Object={A32A88B3-817C-11D1-A762-00AA0044064C}#1.0#0; mscecomdlg.dll
 Module=IO; IO.bas
+Module=Dictrionary; Dictionary.bas
 IconForm="MainForm"
 Startup="MainForm"
 ExeName32="Editor.vb"
