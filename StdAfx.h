@@ -12,6 +12,10 @@
 
 #define WIN32_LEAN_AND_MEAN		// Exclude rarely-used stuff from Windows headers
 
+#ifndef STRICT
+#define STRICT
+#endif
+
 // Windows Header Files:
 #include <windows.h>
 

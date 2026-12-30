@@ -17,8 +17,9 @@ HWND		debugOutput;
 HFONT		font;
 WNDPROC		defaultTextInputProc;
 
-int			currentLang = LANG_RU;
+int			currentLang = LANG_EN;
 int			firstImage;
+BOOL        skipKeyMapping = false;
 TCHAR		fileName[MAX_PATH];
 
 LRESULT CALLBACK	WndProc(HWND, UINT, WPARAM, LPARAM);
@@ -56,13 +57,15 @@ void OpenFile(HWND hWnd)
 {
 	LPTSTR text;
 
-	if (!ShowFileDialog(hWnd, FALSE))
+	if (!ShowFileDialog(hWnd, FALSE)) {
 		return;
+	}
 
 	text = ReadTextFile(fileName);
 	SetWindowText(textInput, text ? text : TEXT(""));
-	if (text)
+	if (text) {
 		LocalFree(text);
+	}
 }
 
 void SaveFile(HWND hWnd, BOOL saveAs)
@@ -70,13 +73,15 @@ void SaveFile(HWND hWnd, BOOL saveAs)
 	int length;
 	LPTSTR text;
 
-	if ((saveAs || !fileName[0]) && !ShowFileDialog(hWnd, TRUE))
+	if ((saveAs || !fileName[0]) && !ShowFileDialog(hWnd, TRUE)) {
 		return;
+	}
 
 	length = GetWindowTextLength(textInput);
 	text = (LPTSTR)LocalAlloc(LPTR, (length + 1) * sizeof(TCHAR));
-	if (!text)
+	if (!text) {
 		return;
+	}
 
 	GetWindowText(textInput, text, length + 1);
 	WriteTextFile(fileName, text);
@@ -135,7 +140,7 @@ void ResizeControls(int width, int height)
 
 LRESULT CALLBACK TextInputProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
-	if (message == WM_CHAR)
+	if (message == WM_CHAR && !skipKeyMapping)
 	{
 		TCHAR caption[12];
 		wsprintf(caption, TEXT("%d"), (int)wParam);
@@ -149,6 +154,9 @@ LRESULT CALLBACK TextInputProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lP
 		if (!wParam)
 			return 0;
 	}
+
+	skipKeyMapping = false;
+
 	return CallWindowProc(defaultTextInputProc, hWnd, message, wParam, lParam);
 }
 
@@ -156,40 +164,40 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
 	switch (message)
 	{
-		case WM_CREATE:
-			CreateControls(hWnd);
+	case WM_CREATE:
+		CreateControls(hWnd);
+		break;
+	case WM_SIZE:
+		ResizeControls(LOWORD(lParam), HIWORD(lParam));
+		break;
+	case WM_SETFOCUS:
+		SetFocus(textInput);
+		break;
+	case WM_COMMAND:
+		switch (LOWORD(wParam))
+		{
+		case IDM_FILE_NEW:
+			NewFile();
 			break;
-		case WM_SIZE:
-			ResizeControls(LOWORD(lParam), HIWORD(lParam));
+		case IDM_FILE_OPEN:
+			OpenFile(hWnd);
 			break;
-		case WM_SETFOCUS:
-			SetFocus(textInput);
+		case IDM_FILE_SAVE:
+			SaveFile(hWnd, FALSE);
 			break;
-		case WM_COMMAND:
-			switch (LOWORD(wParam))
-			{
-				case IDM_FILE_NEW:
-					NewFile();
-					break;
-				case IDM_FILE_OPEN:
-					OpenFile(hWnd);
-					break;
-				case IDM_FILE_SAVE:
-					SaveFile(hWnd, FALSE);
-					break;
-				case IDM_FILE_SAVE_AS:
-					SaveFile(hWnd, TRUE);
-					break;
-				case IDM_FILE_EXIT:
-					DestroyWindow(hWnd);
-					break;
-				case IDM_LANG:
-					SwitchLang();
-					break;
-				default:
-					return DefWindowProc(hWnd, message, wParam, lParam);
-			}
+		case IDM_FILE_SAVE_AS:
+			SaveFile(hWnd, TRUE);
 			break;
+		case IDM_FILE_EXIT:
+			DestroyWindow(hWnd);
+			break;
+		case IDM_LANG:
+			SwitchLang();
+			break;
+		default:
+			return DefWindowProc(hWnd, message, wParam, lParam);
+		}
+		break;
 		case WM_DESTROY:
 			CommandBar_Destroy(cmdBar);
 			DeleteObject(font);
@@ -222,8 +230,9 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 
 	hWnd = CreateWindow(windowClass, title, WS_VISIBLE,
 		CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, NULL, NULL, hInstance, NULL);
-	if (!hWnd)
+	if (!hWnd) {
 		return FALSE;
+	}
 
 	ShowWindow(hWnd, nCmdShow);
 	UpdateWindow(hWnd);
@@ -244,6 +253,17 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPTSTR lpCmdLin
 
 	while (GetMessage(&msg, NULL, 0, 0))
 	{
+		// handle accent key as regular =/+
+		if (msg.message == WM_KEYDOWN && msg.hwnd == textInput && msg.wParam == 187) {
+			skipKeyMapping = true;
+			PostMessage(textInput, WM_CHAR, GetKeyState(VK_SHIFT) < 0? '+' : '=', msg.lParam);
+			continue;
+		}
+		// handle umlaut key as regular ]/}
+		if (msg.message == WM_KEYDOWN && msg.hwnd == textInput && msg.wParam == 221) {
+			PostMessage(textInput, WM_CHAR, GetKeyState(VK_SHIFT) < 0? '}' : ']', msg.lParam);
+			continue;
+		}
 		if (!TranslateAccelerator(msg.hwnd, accelerators, &msg))
 		{
 			TranslateMessage(&msg);
