@@ -1,1 +1,6 @@
-*.vbw
+*Dbg/
+*Rel/
+*.vcb
+*.vco
+*.vcl
+*.aps
